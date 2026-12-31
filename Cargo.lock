@@ -2682,7 +2682,7 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "rena"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "argon2",
  "axum",
@@ -2717,7 +2717,7 @@ dependencies = [
 
 [[package]]
 name = "rena-action"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-rdf",
  "rena-shacl",
@@ -2729,7 +2729,7 @@ dependencies = [
 
 [[package]]
 name = "rena-agent-sdk"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-oag",
  "rena-rdf",
@@ -2739,7 +2739,7 @@ dependencies = [
 
 [[package]]
 name = "rena-apiserver"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "axum",
  "rena-plugin-spi",
@@ -2755,7 +2755,7 @@ dependencies = [
 
 [[package]]
 name = "rena-dynamics-ode"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-rdf",
  "rena-world-spi",
@@ -2766,7 +2766,7 @@ dependencies = [
 
 [[package]]
 name = "rena-fuseki"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "axum",
  "bytes",
@@ -2802,7 +2802,7 @@ dependencies = [
 
 [[package]]
 name = "rena-lo-engine"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-lo-ops",
  "rena-lo-spi",
@@ -2824,7 +2824,7 @@ dependencies = [
 
 [[package]]
 name = "rena-lo-evolve"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-dynamics-ode",
  "rena-lo-engine",
@@ -2845,7 +2845,7 @@ dependencies = [
 
 [[package]]
 name = "rena-lo-ledger"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-lo-engine",
  "rena-lo-ops",
@@ -2863,7 +2863,7 @@ dependencies = [
 
 [[package]]
 name = "rena-lo-ops"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-lo-spi",
  "rena-lo-verify",
@@ -2876,7 +2876,7 @@ dependencies = [
 
 [[package]]
 name = "rena-lo-spi"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-plugin-spi",
  "rena-rdf",
@@ -2887,7 +2887,7 @@ dependencies = [
 
 [[package]]
 name = "rena-lo-verify"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-lo-spi",
  "rena-rdf",
@@ -2899,7 +2899,7 @@ dependencies = [
 
 [[package]]
 name = "rena-neurosym"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-rdf",
  "rena-storage",
@@ -2912,7 +2912,7 @@ dependencies = [
 
 [[package]]
 name = "rena-oag"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-action",
  "rena-rdf",
@@ -2923,7 +2923,7 @@ dependencies = [
 
 [[package]]
 name = "rena-owl"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "quick-xml",
  "rena-rdf",
@@ -2934,7 +2934,7 @@ dependencies = [
 
 [[package]]
 name = "rena-plugin-lo"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-lo-engine",
  "rena-lo-evolve",
@@ -2952,7 +2952,7 @@ dependencies = [
 
 [[package]]
 name = "rena-plugin-spi"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2961,7 +2961,7 @@ dependencies = [
 
 [[package]]
 name = "rena-rdf"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "json-ld",
  "num-bigint",
@@ -2977,7 +2977,7 @@ dependencies = [
 
 [[package]]
 name = "rena-server"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "argon2",
  "axum",
@@ -2994,7 +2994,7 @@ dependencies = [
 
 [[package]]
 name = "rena-shacl"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "regex",
  "rena-rdf",
@@ -3006,7 +3006,7 @@ dependencies = [
 
 [[package]]
 name = "rena-sparql"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "crc32fast",
  "num-bigint",
@@ -3021,7 +3021,7 @@ dependencies = [
 
 [[package]]
 name = "rena-storage"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "crc32fast",
  "criterion",
@@ -3036,7 +3036,7 @@ dependencies = [
 
 [[package]]
 name = "rena-wasm"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-rdf",
  "rena-sparql",
@@ -3047,7 +3047,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-api"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "getrandom 0.4.3",
  "hmac",
@@ -3071,7 +3071,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-compiler"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-lo-spi",
  "rena-rdf",
@@ -3083,7 +3083,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-epistemic"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-lo-spi",
  "rena-rdf",
@@ -3095,7 +3095,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-kernel"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-dynamics-ode",
  "rena-rdf",
@@ -3114,7 +3114,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-planner"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-dynamics-ode",
  "rena-lo-spi",
@@ -3129,7 +3129,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-policy"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-world-spi",
  "serde",
@@ -3139,7 +3139,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-policy-llm"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "httparse",
  "rcgen",
@@ -3155,7 +3155,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-spi"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-plugin-spi",
  "rena-rdf",
@@ -3166,7 +3166,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-store-mem"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "im",
  "rena-rdf",
@@ -3179,7 +3179,7 @@ dependencies = [
 
 [[package]]
 name = "rena-world-store-rdf"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "rena-action",
  "rena-owl",

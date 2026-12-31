@@ -41,8 +41,11 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # - Linux/Unix（cfg(unix)）目标使用 tikv-jemallocator（经 1M formal-release 实测同时兼顾高并发吞吐与紧致 RSS）；
 # - Windows（cfg(windows)，覆盖 gnu 与 msvc 双工具链）目标使用 mimalloc（零 MSYS2/make 依赖，开箱即用）；
 # 仅挂载在 rena 二进制入口（零侵入库 crate 与 rena-wasm），支持 --no-default-features 回退系统分配器。
-[target.'cfg(unix)'.dependencies]
+[target.'cfg(target_os = "linux")'.dependencies]
 tikv-jemallocator = { version = "0.8.0", optional = true, features = ["background_threads"] }
+
+[target.'cfg(all(unix, not(target_os = "linux")))'.dependencies]
+tikv-jemallocator = { version = "0.8.0", optional = true, default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 mimalloc = { version = "0.1.52", optional = true }

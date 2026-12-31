@@ -1,12 +1,14 @@
 <div align="center">
 
-<img src="docs/user-guide/assets/logo.png" alt="rena" width="136">
+<img src="docs/user-guide/assets/logo.svg" alt="rena" width="120">
 
 # rena
 
 **[English](README.md)** | **简体中文**
 
-**Rust 原生 W3C 图谱数据库与活态本体（Living Ontology）底座 —— 单机无限核，Apache-2.0 开源**
+**AI 原生本体数据库引擎（AI-Native Ontology Database）—— 让知识可计算，让 AI 有据可依**
+
+*Rust 原生 W3C 图谱引擎与开源活态本体（Living Ontology）· 单机无限核 · Apache-2.0*
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Container](https://img.shields.io/badge/container-quay.io%2Fxingdongweitu%2Frena-3f7fba.svg)](https://quay.io/repository/xingdongweitu/rena)
@@ -16,7 +18,7 @@
 [![SHACL 1.2](https://img.shields.io/badge/W3C%20SHACL%201.2%20(实验性)-605%2F605%20raw-yellow.svg)](docs/user-guide/standards.md)
 [![RDF 1.2](https://img.shields.io/badge/W3C%20RDF%201.2%20(实验性)-351%2F351%20raw-yellow.svg)](docs/user-guide/standards.md)
 
-[成熟度说明](#成熟度说明稳定特性-vs-实验性特性) · [核心特性](#核心特性) · [性能对比](#性能对比) · [功能对比](#功能对比) · [快速上手](#快速上手) · [中文教程](#每个功能怎么用中文任务教程) · [生态展示](#生态与生产展示)
+[成熟度说明](#成熟度说明稳定特性-vs-实验性特性) · [活态本体（类 Palantir）](#什么是活态本体-基于-w3c-标准的开源版类-palantir-本体论实现) · [核心特性](#核心特性) · [性能对比](#性能对比) · [功能对比](#功能对比) · [快速上手](#快速上手) · [中文教程](#每个功能怎么用中文任务教程) · [生态展示](#生态与生产展示)
 
 </div>
 
@@ -29,6 +31,12 @@
 > **官方开源镜像仓库**：[`quay.io/xingdongweitu/rena`](https://quay.io/repository/xingdongweitu/rena)（仅发布 Apache-2.0 开源单机镜像）。  
 > **仓库地址**：主仓 [GitHub (`xdwt-ai/rena`)](https://github.com/xdwt-ai/rena) · 镜像组织 [GitCode (`xdwt-ai`)](https://gitcode.com/xdwt-ai)。
 
+<p align="center">
+  <img src="docs/user-guide/assets/rena-product-infographic.png" alt="Rena — AI Native 本体数据库引擎架构图" width="96%">
+  <br>
+  <sub>注：上图为官网经典架构图。自 <code>v0.12.x</code> 起，底部“活态本体与系统动力学（<code>lo/v1</code> + 原生 <code>RK4/RK45</code> ODE 演化）”已作为<strong>实验性特性</strong>内置于引擎内核。</sub>
+</p>
+
 ---
 
 ## 成熟度说明：稳定特性 vs 实验性特性
@@ -39,6 +47,22 @@
 | --- | --- | --- |
 | **生产就绪（Stable）** | W3C 正式推荐标准（**RDF 1.1**、**SPARQL 1.1** Query/Update/Protocol/GSP/Service Description/联邦 `SERVICE`、**SHACL 1.0/1.1**、**OWL 2 EL/QL/RL**、**JSON-LD 1.1**、**RDF-Canon 1.0**）；`fmt v8` 冷热分层存储、CBO 优化器、1024 行 SIMD Morsel 与 WCOJ；MVCC + WAL 组提交 + 在线备份与 PITR；Argon2id Basic Auth / per-dataset ACL / TLS / 限流；HNSW 向量 kNN；Kafka `exactly-once` 摄入（`--features kafka`）；WebSocket 邻域流；统一 `/v1/*` + OpenAPI 3.1 + `/mcp` 网关；Fuseki 兼容层（可 `--compat-fuseki=false` 卸载）；`/ui` 控制台；`rena-wasm` SDK。 | 推荐用于单机生产环境。 |
 | **实验性特性（Experimental · 慎用）** | **1. W3C 1.2 草案标准族** —— RDF 1.2（CRD/WD）、SPARQL 1.2（WD）、SHACL 1.2（WD）、SPARQL 1.2 RL（WD），当前对齐 W3C `2026-11-28` 草案基线。<br>**2. 活态本体（Living Ontology：`lo/v1` / ON-HDS）** —— 连续/离散混合动力学（RK4/RK45）、四值认知投影、`rmeta.ttl` v2、Mandatory Marking 行级安全、持久稀疏账本与非回溯纪元演进。 | **尚未最终定稿，生产环境请慎用。** W3C 1.2 全家族仍处于草案阶段（未晋升为正式 REC），活态本体 API 与元本体词表也在快速演进中，**后续版本可能发生不兼容的重大改动**。对长期兼容性要求高的生产系统请优先使用 W3C 1.1 接口。 |
+
+---
+
+## 什么是活态本体？—— 基于 W3C 标准的开源版类 Palantir 本体论实现
+
+多数图数据库只存储静态三元组或属性边。**Living Ontology（活态本体，`lo/v1` / ON-HDS）实质上是基于 W3C 开放标准的开源版类 Palantir Operational Ontology 实现** —— 在单个 Apache-2.0 Rust 二进制内，把语义知识转化为可计算、受治理、可供 **AI Agent、GraphRAG 与业务决策系统** 直接调用的活态世界模型，**零私有协议与厂商锁定**。
+
+| 业务本体论要素 | Palantir Foundry Ontology（闭源商业） | `rena` 活态本体（Apache-2.0 开源 · W3C 原生） |
+| --- | --- | --- |
+| **Objects / Links / 语义建模** | 专有对象与链接模型 | **W3C 开放标准**：`RDF 1.1` / `OWL 2`（*稳定*）+ `RDF 1.2` / `SPARQL 1.2`（*实验性*），可移植零锁定 |
+| **Actions / 受控写入治理** | 审批式 Action 写回 | **SHACL 约束校验** + 原子事务 `/commit` + **草稿 → 提议 → 审批** 写入流 |
+| **Functions / 假设推演仿真** | 专有计算与仿真管线 | **SPARQL + 规则推理 + 原生混合 `RK4/RK45` ODE 演化**（`/evolve`、`/explorer:simulate`）（*实验性*） |
+| **Security / Marking 权限** | 细粒度企业级 Marking | **Mandatory Marking 行级安全（RLS）**、默认拒绝与零信息泄露 `404`（*实验性*） |
+| **AI Agent 工具集成** | AIP 内部工具链 | **进程级 Streamable HTTP `/mcp` 网关**、14 个领域中性 `lo_*` 与 OAG 工具 + **HNSW 向量 kNN** |
+
+> *成熟度提示*：W3C 1.1 存储/查询/SHACL/OWL 与 `/v1/*` + `/mcp` 网关已达**生产就绪（Stable）**；W3C 1.2 草案族与活态本体（`lo/v1`）为**实验性特性**，定稿前可能存在不兼容改动。
 
 ---
 
@@ -124,7 +148,7 @@
 - WebAssembly SDK：`rena-wasm-<tag>-wasm32-unknown-unknown.tar.gz`（含 Node.js 与 Web ESM 胶水）
 
 ```bash
-tar -xzf rena-v0.12.0-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf rena-v0.12.1-x86_64-unknown-linux-gnu.tar.gz
 ./rena serve --storage disk --dir ./rena-data --port 3080
 ```
 
@@ -134,7 +158,7 @@ tar -xzf rena-v0.12.0-x86_64-unknown-linux-gnu.tar.gz
 docker run -d --name rena \
   -p 3080:3045 \
   -v rena-data:/data \
-  quay.io/xingdongweitu/rena:0.12.0
+  quay.io/xingdongweitu/rena:0.12.1
 ```
 
 ### 方式三：从源码编译

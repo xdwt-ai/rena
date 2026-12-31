@@ -12,6 +12,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Remove deprecated `causal/v1` compatibility endpoints in `v0.13.0` (superseded by `lo/v1`).
 - Reduce long-literal disk footprint and optimize selective string-heavy analytical queries (e.g., BSBM `BI2`, `E5`).
 
+## [0.12.1] - 2026-12-31
+
+### Added
+- **New brand identity (Concept C)**: Added transparent vector SVG (`docs/user-guide/assets/logo.svg`) and crisp 512×512 RGBA PNG (`docs/user-guide/assets/logo.png`, synced to `/ui` `rena-logo.png`) — a Xingke-sibling faceted geometric `R` with warm amber `#E7AD50` nucleus.
+- **Bilingual architecture infographics & positioning**: Bundled Chinese and English `AI-Native Ontology Database` architecture infographics (`rena-product-infographic.png`, `rena-product-infographic-en.png`) and added an explicit **Living Ontology vs. Palantir-style Operational Ontology** mapping section across both READMEs (preserving W3C 1.1 Stable vs. W3C 1.2 / `lo/v1` Experimental boundaries).
+- **Full macOS prebuilt releases**: Restored native `aarch64-apple-darwin` (Apple Silicon) and `x86_64-apple-darwin` (Intel) release artifacts alongside Linux, Windows, and `rena-wasm`.
+
+### Fixed
+- **macOS compilation (`rena-storage`)**: Gated Linux/Android/FreeBSD-only `libc::posix_fadvise` / `POSIX_FADV_DONTNEED` calls in `cold/page_hint.rs` so macOS targets compile cleanly (keeping POSIX `madvise` intact).
+- **macOS allocator init (`rena`)**: Restricted `tikv-jemallocator`'s `background_threads` feature to `target_os = "linux"`, using `default-features = false` on macOS/other Unix targets to avoid silent runtime allocator degradation.
+- **GitHub Actions release runner**: Migrated Apple Silicon build job from retired `macos-14` to `macos-15`.
+- **Concurrency hardening (`rena-sparql`)**: Included `MorselPool::run_wave` caller-thread inline and single-thread fallback `catch_unwind` panic isolation (previously merged into `main` ahead of the `v0.12.0` tag).
+
 ## [0.12.0] - 2026-12-29
 
 > **Stability Notice (Stable vs. Experimental)**
@@ -93,7 +106,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Retired the external Python PySD runtime and legacy `/dataset/{ds}/sd/*` routes in favor of native Rust ODE integration.
 
-[Unreleased]: https://github.com/xdwt-ai/rena/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/xdwt-ai/rena/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/xdwt-ai/rena/releases/tag/v0.12.1
 [0.12.0]: https://github.com/xdwt-ai/rena/releases/tag/v0.12.0
 [0.11.0]: https://github.com/xdwt-ai/rena/releases/tag/v0.11.0
 [0.10.6]: https://github.com/xdwt-ai/rena/releases/tag/v0.10.6

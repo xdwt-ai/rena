@@ -1,12 +1,14 @@
 <div align="center">
 
-<img src="docs/user-guide/assets/logo.png" alt="rena" width="136">
+<img src="docs/user-guide/assets/logo.svg" alt="rena" width="120">
 
 # rena
 
 **English** | **[简体中文](README.zh-CN.md)**
 
-**Rust-native W3C graph database & Living Ontology engine — single-node, unlimited cores, Apache-2.0.**
+**AI-Native Ontology Database — Make Knowledge Computable, Make AI Grounded.**
+
+*Rust-native W3C graph engine & Open-Source Living Ontology · Single-Node Unlimited Cores · Apache-2.0*
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Container](https://img.shields.io/badge/container-quay.io%2Fxingdongweitu%2Frena-3f7fba.svg)](https://quay.io/repository/xingdongweitu/rena)
@@ -16,7 +18,7 @@
 [![SHACL 1.2](https://img.shields.io/badge/W3C%20SHACL%201.2%20(Experimental)-605%2F605%20raw-yellow.svg)](docs/user-guide/standards.md)
 [![RDF 1.2](https://img.shields.io/badge/W3C%20RDF%201.2%20(Experimental)-351%2F351%20raw-yellow.svg)](docs/user-guide/standards.md)
 
-[Stability Notice](#stability-notice) · [Key Features](#key-features) · [Performance Benchmarks](#performance-benchmarks) · [Feature Comparison](#feature-comparison) · [Quick Start](#quick-start) · [Tutorials & Docs](#tutorials-and-documentation) · [Showcase](#ecosystem-and-production-showcase)
+[Stability Notice](#stability-notice) · [Living Ontology](#what-is-living-ontology-open-source-palantir-style-operational-ontology) · [Key Features](#key-features) · [Performance Benchmarks](#performance-benchmarks) · [Feature Comparison](#feature-comparison) · [Quick Start](#quick-start) · [Tutorials & Docs](#tutorials-and-documentation) · [Showcase](#ecosystem-and-production-showcase)
 
 </div>
 
@@ -25,7 +27,11 @@
 **rena** (`xdwt-ai/rena`) is an open-source, single-binary graph database and Living Ontology engine written in Rust. It delivers full W3C RDF/SPARQL/SHACL/OWL reasoning, tiered `fmt v8` persistent storage built for 100M+ triples, cost-based vectorized SIMD execution, a unified HTTP + OpenAPI 3.1 + Streamable HTTP MCP gateway, an optional Apache Jena / Fuseki protocol compatibility layer, and an embedded WebAssembly SDK (`rena-wasm`) — all under the **Apache-2.0** license with **no CPU core, RAM, or graph-size caps on single-node deployments**.
 
 > **Official Open-Source Container Registry**: [`quay.io/xingdongweitu/rena`](https://quay.io/repository/xingdongweitu/rena) (Apache-2.0 single-node image only).  
-> **Mirrors**: Primary repository on [GitHub (`xdwt-ai/rena`)](https://github.com/xdwt-ai/rena) · Read-only mirror organization on [GitCode (`xdwt-ai`)](https://gitcode.com/xdwt-ai).
+> **Mirrors**: Primary repository on [GitHub (`xdwt-ai/rena`)](https://github.com/xdwt-ai/rena) · Mirror organization on [GitCode (`xdwt-ai`)](https://gitcode.com/xdwt-ai).
+
+<p align="center">
+  <img src="docs/user-guide/assets/rena-product-infographic-en.png" alt="Rena — AI-Native Ontology Database Architecture" width="96%">
+</p>
 
 ---
 
@@ -37,6 +43,22 @@
 | --- | --- | --- |
 | **Production-Ready (Stable)** | W3C REC standards (**RDF 1.1**, **SPARQL 1.1** Query/Update/Protocol/GSP/SD/Federated `SERVICE`, **SHACL 1.0/1.1**, **OWL 2 EL/QL/RL**, **JSON-LD 1.1**, **RDF-Canon 1.0**); `fmt v8` tiered cold/hot storage, CBO, 1024-row SIMD morsel & WCOJ; MVCC + WAL group commit + online backup/PITR; Argon2id Basic Auth / per-dataset ACL / TLS / rate limiting; HNSW vector kNN; Kafka `exactly-once` ingestion (`--features kafka`); WebSocket neighborhood stream; unified `/v1/*` + OpenAPI 3.1 + `/mcp`; optional Fuseki compatibility (`--compat-fuseki=false`); Web UI `/ui`; `rena-wasm` SDK. | Recommended for production single-node workloads. |
 | **Experimental (Caution)** | **1. W3C 1.2 Draft Family** — RDF 1.2 (CRD/WD), SPARQL 1.2 (WD), SHACL 1.2 (WD), SPARQL 1.2 RL (WD), aligned to W3C `2026-11-28` drafts.<br>**2. Living Ontology (`lo/v1` / ON-HDS)** — hybrid ODE/discrete dynamics, epistemic views, `rmeta.ttl` v2, mandatory marking RLS, sparse ledger & schema epochs. | **Not finalized — use with caution in production.** W3C 1.2 specs have not reached Recommendation (REC), and Living Ontology APIs/vocabularies are actively evolving. Both may undergo **breaking changes** in upcoming releases. Use W3C 1.1 interfaces where strict long-term stability is required. |
+
+---
+
+## What Is Living Ontology? (Open-Source Palantir-Style Operational Ontology)
+
+Most graph databases store passive triples or property edges. **Living Ontology (`lo/v1` / ON-HDS)** is an **open-source, W3C-standard-native realization of a Palantir-style operational ontology** — turning semantic knowledge into a live, governed, computable world model for **AI Agents, GraphRAG, and operational decision apps**, inside a single Apache-2.0 Rust binary with **zero proprietary lock-in**.
+
+| Operational Ontology Concept | Palantir Foundry Ontology (Proprietary) | `rena` Living Ontology (Apache-2.0 Open-Source · W3C-Native) |
+| --- | --- | --- |
+| **Objects, Links & Semantics** | Proprietary object & link schema | **Open W3C standards**: `RDF 1.1` / `OWL 2` *(Stable)* + `RDF 1.2` / `SPARQL 1.2` *(Experimental)* — portable and vendor-neutral |
+| **Actions & Governed Writes** | Approval-gated Action mutations | **SHACL validation** + atomic transactional `/commit` & **Draft → Proposal → Approval** governance |
+| **Functions & What-If Simulation** | Proprietary compute / scenario pipelines | **SPARQL + Rule reasoning + native hybrid RK4/RK45 ODE dynamics** (`/evolve`, `/explorer:simulate`) *(Experimental)* |
+| **Security & Markings** | Fine-grained enterprise Markings | **Mandatory Marking row-level security (RLS)** with default-deny & oracle-free `404` *(Experimental)* |
+| **AI Agent Integration** | AIP internal tool bindings | **Process-level Streamable HTTP `/mcp`**, 14 domain-neutral `lo_*` & OAG tools + **HNSW vector kNN** |
+
+> *Maturity reminder*: Core W3C 1.1 storage, query, SHACL/OWL, and `/v1/*` + `/mcp` gateway features are **Production-Ready (Stable)**. W3C 1.2 Drafts and Living Ontology (`lo/v1`) APIs/vocabularies are **Experimental** and may evolve incompatibly before stabilization.
 
 ---
 
@@ -122,7 +144,7 @@ Download prebuilt archives and `SHA256SUMS.txt` from [**GitHub Releases**](https
 - WebAssembly SDK: `rena-wasm-<tag>-wasm32-unknown-unknown.tar.gz` (Node.js + Web ESM)
 
 ```bash
-tar -xzf rena-v0.12.0-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf rena-v0.12.1-x86_64-unknown-linux-gnu.tar.gz
 ./rena serve --storage disk --dir ./rena-data --port 3080
 ```
 
@@ -132,7 +154,7 @@ tar -xzf rena-v0.12.0-x86_64-unknown-linux-gnu.tar.gz
 docker run -d --name rena \
   -p 3080:3045 \
   -v rena-data:/data \
-  quay.io/xingdongweitu/rena:0.12.0
+  quay.io/xingdongweitu/rena:0.12.1
 ```
 
 ### Option 3: Build from Source

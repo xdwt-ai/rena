@@ -33,7 +33,7 @@ jobs:
             target: aarch64-unknown-linux-gnu
             archive: tar.gz
             bin: rena
-          - os: macos-14
+          - os: macos-15
             target: aarch64-apple-darwin
             archive: tar.gz
             bin: rena

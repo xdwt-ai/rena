@@ -1,12 +1,12 @@
-//! `#192` 跨平台页缓存释放提示（Unix `posix_fadvise` / 页对齐 `madvise`；非 Unix 空操作）
+//! `#192` 跨平台页缓存释放提示（Linux/Android/FreeBSD `posix_fadvise`、Unix 页对齐 `madvise`；其余平台空操作）
 
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
 use std::fs::File;
 
 pub(crate) const LIVE_COLD_SEGMENT_ADVISE_MIN_BYTES: u64 = 64 * 1024 * 1024;
 
-/// 向内核提示已同步完成的 `.tmp`/冷写文件页不再保留于页缓存（仅 Unix 生效，不传播错误）
-#[cfg(unix)]
+/// 向内核提示已同步完成的 `.tmp`/冷写文件页不再保留于页缓存（仅 Linux/Android/FreeBSD 生效，macOS 等走空操作）
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
 pub(crate) fn advise_file_dontneed(file: &File) {
     use std::os::unix::io::AsRawFd;
     unsafe {
@@ -14,12 +14,12 @@ pub(crate) fn advise_file_dontneed(file: &File) {
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(not(any(target_os = "linux", target_os = "android", target_os = "freebsd")))]
 pub(crate) fn advise_file_dontneed(_file: &std::fs::File) {}
 
 /// 仅当实时只读冷段体积达到阈值（默认 `64 MiB`）时才向内核提示 `POSIX_FADV_DONTNEED`，
 /// 防止热点小段刚落盘就被清出 OS 页缓存而在随后的 `mmap` 读路径上触发主缺页回归。
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
 pub(crate) fn advise_file_dontneed_if_large(file: &File, min_bytes: u64) {
     if file
         .metadata()
@@ -30,7 +30,7 @@ pub(crate) fn advise_file_dontneed_if_large(file: &File, min_bytes: u64) {
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(not(any(target_os = "linux", target_os = "android", target_os = "freebsd")))]
 pub(crate) fn advise_file_dontneed_if_large(_file: &std::fs::File, _min_bytes: u64) {}
 
 /// 对只读 `mmap` 映射窗按系统页大小对齐后触发 `MADV_DONTNEED`，释放扫描冷页 RSS
