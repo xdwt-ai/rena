@@ -150,6 +150,15 @@ mod native_pool {
     use super::*;
     type TaskFn = Box<dyn FnOnce() + Send + 'static>;
 
+    fn format_panic_payload(payload: Box<dyn std::any::Any + Send>) -> ExprError {
+        let msg = payload
+            .downcast_ref::<&str>()
+            .map(|s| (*s).to_string())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "unknown panic".to_string());
+        ExprError::Value(format!("morsel worker panic: {msg}"))
+    }
+
     struct WaveState {
         remaining: AtomicUsize,
         abort: AtomicBool,
@@ -363,14 +372,13 @@ mod native_pool {
             if extra == 0 {
                 let _wt = InWorkerTlsGuard::enter();
                 let abort = AtomicBool::new(false);
-                for idx in 0..num_tasks {
-                    if let Err(e) = f(idx, &abort) {
-                        if !is_abort_sentinel(&e) {
-                            return Err(e);
-                        }
-                    }
-                }
-                return Ok(());
+                return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    (0..num_tasks).try_for_each(|idx| match f(idx, &abort) {
+                        Err(e) if !is_abort_sentinel(&e) => Err(e),
+                        _ => Ok(()),
+                    })
+                }))
+                .unwrap_or_else(|p| Err(format_panic_payload(p)));
             }
             let (f_arc, state) = (Arc::new(f), WaveState::new(extra));
             let next_idx = Arc::new(AtomicUsize::new(0));
@@ -405,15 +413,8 @@ mod native_pool {
                                         break;
                                     }
                                 }));
-                            if let Err(payload) = pan {
-                                let msg = payload
-                                    .downcast_ref::<&str>()
-                                    .map(|s| (*s).to_string())
-                                    .or_else(|| payload.downcast_ref::<String>().cloned())
-                                    .unwrap_or_else(|| "unknown panic".to_string());
-                                st_w.record_real_error(ExprError::Value(format!(
-                                    "morsel worker panic: {msg}"
-                                )));
+                            if let Err(p) = pan {
+                                st_w.record_real_error(format_panic_payload(p));
                             }
                         }
                         st_w.finish_one();
@@ -424,7 +425,7 @@ mod native_pool {
             self.inner.work_cv.notify_all();
             {
                 let _wt = InWorkerTlsGuard::enter();
-                loop {
+                let pan = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| loop {
                     if state.abort.load(Ordering::SeqCst) {
                         break;
                     }
@@ -436,6 +437,9 @@ mod native_pool {
                         state.record_real_error(e);
                         break;
                     }
+                }));
+                if let Err(p) = pan {
+                    state.record_real_error(format_panic_payload(p));
                 }
             }
             join_guard.join_and_take_err()
@@ -580,6 +584,10 @@ mod tests {
             })
             .unwrap_err();
         assert!(matches!(p_err, ExprError::Value(ref m) if m.contains("panic")));
+        let c_err = pool
+            .run_wave(1, 4, |_, _| panic!("deliberate caller panic"))
+            .unwrap_err();
+        assert!(matches!(c_err, ExprError::Value(ref m) if m.contains("panic")));
         drop(_outer_guard);
         pool.run_wave(8, 4, |_, _| {
             assert!(guard::check_cancelled_or_expired().is_none());
