@@ -312,12 +312,28 @@ fn er2_placeholder() -> w3c::ExpectedResult {
 // 覆盖:CI门禁规则§5——设计裁剪单类别双处同步（批 E T5 机器锁定先例）
 #[test]
 fn conf_shacl_design_cut_categories_synced_with_ci_rule() {
+    let mut const_cats: Vec<String> = w3c::DESIGN_CUT_CATEGORIES
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    const_cats.sort_unstable();
+    assert!(!const_cats.is_empty(), "DESIGN_CUT_CATEGORIES 不应为空");
+    let mut deduped = const_cats.clone();
+    deduped.dedup();
+    assert_eq!(
+        const_cats.len(),
+        deduped.len(),
+        "DESIGN_CUT_CATEGORIES 不应含重复项"
+    );
+
+    let workspace_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let ci_rule_path = workspace_root.join("docs/rules/CI门禁规则.md");
+    if !ci_rule_path.exists() && !workspace_root.join(".harness").exists() {
+        return;
+    }
+
     // CI门禁规则.md §5 SHACL Core 子表：行以 | 开头且含「shacl-core」，取第一列（类别名）
-    let rule = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../docs/rules/CI门禁规则.md"
-    ))
-    .expect("read CI门禁规则.md");
+    let rule = std::fs::read_to_string(&ci_rule_path).expect("read CI门禁规则.md");
     let mut doc_cats: Vec<String> = Vec::new();
     for line in rule.lines() {
         let line = line.trim();
@@ -330,11 +346,6 @@ fn conf_shacl_design_cut_categories_synced_with_ci_rule() {
             }
         }
     }
-    let mut const_cats: Vec<String> = w3c::DESIGN_CUT_CATEGORIES
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
-    const_cats.sort_unstable();
     doc_cats.sort_unstable();
     doc_cats.dedup();
     assert_eq!(

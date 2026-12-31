@@ -29,6 +29,12 @@ fn sem_gate() -> &'static RwLock<()> {
     GATE.get_or_init(|| RwLock::new(()))
 }
 
+fn expected_stream_permit_cap() -> usize {
+    std::thread::available_parallelism()
+        .map(|n| (n.get() * 4).max(32))
+        .unwrap_or(32)
+}
+
 fn iri(s: &str) -> NamedNode {
     NamedNode::new(s.to_string())
 }
@@ -313,7 +319,15 @@ async fn int_issue147_unblocking_stream_succeeds_under_1mib_pool() {
 #[tokio::test]
 async fn int_issue147_mid_stream_disconnect_releases_permits_and_pool() {
     let _g = sem_gate().write().await;
-    let permits_before = stream_encode_available_permits();
+    let permits_before = expected_stream_permit_cap();
+    assert!(
+        wait_until(Duration::from_secs(2), || {
+            stream_encode_available_permits() == permits_before
+        })
+        .await,
+        "stream permits did not settle to {permits_before} before test (got {})",
+        stream_encode_available_permits()
+    );
     // 2500 行 × ~220 B > 550 KiB（远超 1024 B 探针与 256 KiB 通道缓冲）
     let (_dir, ds) = seed_disk_dataset(0, 2500, 0);
     let mut map = HashMap::new();
@@ -349,7 +363,7 @@ async fn int_issue147_mid_stream_disconnect_releases_permits_and_pool() {
 
 #[tokio::test]
 async fn int_issue147_probe_errors_head_and_version11_rdf12_parity() {
-    let _g = sem_gate().read().await;
+    let _g = sem_gate().write().await;
     let (_dir, ds) = seed_disk_dataset(0, 120, 20);
     {
         // 末行放 RDF 1.2 三元组词项以测 Accept: ...; version=1.1 回退 406 拒答
@@ -431,7 +445,15 @@ async fn int_issue147_probe_errors_head_and_version11_rdf12_parity() {
     assert_eq!(r_11.status(), reqwest::StatusCode::NOT_ACCEPTABLE);
 
     // 4. HEAD 大结果流：200 OK、空体、不设 Content-Length: 0、许可无泄漏
-    let permits_before = stream_encode_available_permits();
+    let permits_before = expected_stream_permit_cap();
+    assert!(
+        wait_until(Duration::from_secs(2), || {
+            stream_encode_available_permits() == permits_before
+        })
+        .await,
+        "stream permits did not settle to {permits_before} before HEAD check (got {})",
+        stream_encode_available_permits()
+    );
     let r_head = client
         .head(format!(
             "{base}/dataset/default/query?query={}",

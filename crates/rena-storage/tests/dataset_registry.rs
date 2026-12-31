@@ -144,17 +144,7 @@ fn registry_disk_compact_and_backup_roundtrip() {
     reg.set_backup_dir(Some(backup_dir.path().to_path_buf()));
     let c = reg.compact("disk1").unwrap();
     assert_eq!(c.dataset, "disk1");
-    #[cfg(feature = "raft")]
-    {
-        let b = reg.backup("disk1", Some("snap.rnbk")).unwrap();
-        assert_eq!(b.max_txid, 1);
-        assert!(backup_dir.path().join("snap.rnbk").exists());
-    }
-    #[cfg(not(feature = "raft"))]
-    {
-        assert!(matches!(
-            reg.backup("disk1", Some("snap.rnbk")),
-            Err(DatasetRegistryError::Unsupported(_))
-        ));
-    }
+    let b = reg.backup("disk1", Some("snap.rnbk")).unwrap();
+    assert_eq!(b.max_txid, 1);
+    assert!(backup_dir.path().join("snap.rnbk").exists());
 }

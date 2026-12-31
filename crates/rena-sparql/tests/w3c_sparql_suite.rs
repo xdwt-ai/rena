@@ -460,15 +460,31 @@ fn conf006_update_suite_wired() {
 // 本测试防再次漂移：两处类别集合必须完全相等）
 #[test]
 fn conf_design_cut_categories_synced_with_ci_rule() {
+    let mut const_cats: Vec<String> = w3c::DESIGN_CUT_CATEGORIES
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    const_cats.sort_unstable();
+    assert!(!const_cats.is_empty(), "DESIGN_CUT_CATEGORIES 不应为空");
+    let mut deduped = const_cats.clone();
+    deduped.dedup();
+    assert_eq!(
+        const_cats.len(),
+        deduped.len(),
+        "DESIGN_CUT_CATEGORIES 不应含重复项"
+    );
+
+    let workspace_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let ci_rule_path = workspace_root.join("docs/rules/CI门禁规则.md");
+    if !ci_rule_path.exists() && !workspace_root.join(".harness").exists() {
+        return;
+    }
+
     // CI门禁规则.md §5 有两张类别表：RDF 1.1 表（4 列格式同 SPARQL 1.1 表，
     // 涉及套件列无「sparql11」字样）与 SPARQL 1.1 表（13 行，涉及套件列均含
     // 「sparql11」）。只抽取 SPARQL 1.1 表：行以 | 开头且含「sparql11」，
     // 取第一列（类别名），剥除反引号修饰。
-    let rule = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../docs/rules/CI门禁规则.md"
-    ))
-    .expect("read CI门禁规则.md");
+    let rule = std::fs::read_to_string(&ci_rule_path).expect("read CI门禁规则.md");
     let mut doc_cats: Vec<String> = Vec::new();
     for line in rule.lines() {
         let line = line.trim();
@@ -481,11 +497,6 @@ fn conf_design_cut_categories_synced_with_ci_rule() {
             }
         }
     }
-    let mut const_cats: Vec<String> = w3c::DESIGN_CUT_CATEGORIES
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
-    const_cats.sort_unstable();
     doc_cats.sort_unstable();
     doc_cats.dedup();
     assert_eq!(

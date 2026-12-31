@@ -33,6 +33,12 @@ fn stream_sem_test_gate() -> &'static tokio::sync::RwLock<()> {
     GATE.get_or_init(|| tokio::sync::RwLock::new(()))
 }
 
+fn expected_stream_permit_cap() -> usize {
+    std::thread::available_parallelism()
+        .map(|n| (n.get() * 4).max(32))
+        .unwrap_or(32)
+}
+
 async fn spawn_server(router: axum::Router) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -164,7 +170,7 @@ async fn int_issue148_t07_cold_str_store_corruption_returns_500_not_200() {
     map.insert("default".to_string(), ds);
     let state = AppState::new(map, Vec::new());
     let base = spawn_server(build_app_router(state.clone())).await;
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
 
     // 1. 损坏前正常查询：应返回 200 且 80 行
     let q = "SELECT ?s ?o WHERE { ?s <http://ex/p> ?o }";
@@ -218,10 +224,12 @@ async fn int_issue148_t07_cold_str_store_corruption_returns_500_not_200() {
         reqwest::StatusCode::INTERNAL_SERVER_ERROR,
         "corrupted str_store.dat cold read in blocking SELECT ORDER BY must return 500"
     );
+    let _ = blocking_err.bytes().await;
 
     // 3b. `#147+#20` 真流式无阻断 SELECT：若 1024 B 探针期内触发则发头前返 500；
-    // 若已发 HTTP 200 头后于中段触及损坏，必须严格中断 chunked 流（bytes() Err），绝不 200 吐出缺行完整 JSON。
-    let err_resp = client
+    // 若已发 HTTP 200 头后于中段触及损坏，必须严格中断 chunked 流（bytes() Err），绝不 200 吐出缺行完整 JSON；
+    // 若在首块发出前于后台线程触发损坏，Hyper 1.x 会直接 fail-closed 断连返回 IncompleteMessage。
+    match client
         .get(format!(
             "{base}/dataset/default/query?query={}",
             url_encode(q)
@@ -229,19 +237,27 @@ async fn int_issue148_t07_cold_str_store_corruption_returns_500_not_200() {
         .header(header::ACCEPT, "application/sparql-results+json")
         .send()
         .await
-        .unwrap();
-    if err_resp.status() == reqwest::StatusCode::OK {
-        assert!(
-            err_resp.bytes().await.is_err(),
-            "corrupted str_store.dat cold read after 200 headers must abort stream instead of returning partial JSON"
-        );
-    } else {
-        assert_eq!(
-            err_resp.status(),
-            reqwest::StatusCode::INTERNAL_SERVER_ERROR,
-            "corrupted str_store.dat cold read must return 500 or abort mid-stream, got {}",
-            err_resp.status()
-        );
+    {
+        Ok(err_resp) if err_resp.status() == reqwest::StatusCode::OK => {
+            assert!(
+                err_resp.bytes().await.is_err(),
+                "corrupted str_store.dat cold read after 200 headers must abort stream instead of returning partial JSON"
+            );
+        }
+        Ok(err_resp) => {
+            assert_eq!(
+                err_resp.status(),
+                reqwest::StatusCode::INTERNAL_SERVER_ERROR,
+                "corrupted str_store.dat cold read must return 500 or abort mid-stream, got {}",
+                err_resp.status()
+            );
+        }
+        Err(err) => {
+            assert!(
+                !err.is_connect(),
+                "corrupted str_store.dat cold read may fail-closed abort before 200 headers, but must not fail to connect: {err}"
+            );
+        }
     }
 
     // 4. GSP GET 同样必须上抛 500
@@ -568,7 +584,15 @@ async fn int_issue148_t10_streaming_body_lease_lifecycle_and_cancellable_permit(
     );
 
     // 2. 半途断连（未读完直接关闭 socket）：租约与编码许可必须自动回收
-    let permits_before = stream_encode_available_permits();
+    let permits_before = expected_stream_permit_cap();
+    assert!(
+        wait_until(Duration::from_secs(2), || {
+            stream_encode_available_permits() == permits_before
+        })
+        .await,
+        "stream permits did not settle to {permits_before} before disconnect test (got {})",
+        stream_encode_available_permits()
+    );
     {
         let mut sock = TcpStream::connect(&addr).await.unwrap();
         let req = format!(

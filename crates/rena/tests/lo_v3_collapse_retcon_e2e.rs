@@ -89,7 +89,7 @@ async fn wave3_http_and_mcp_e2e_collapse_reclassify_reconcile_and_removed_retcon
     let (_guard, base) = spawn_rena().await;
     let c = client();
 
-    // 1. /mcp tools/list 应注册 21 工具含 14 个 LO 工具（已移除 lo_retcon）
+    // 1. /mcp tools/list 默认注册 15 工具（启用 legacy-causal 为 21 工具），均含 14 个 LO 工具（已移除 lo_retcon）
     let mcp = ClientConfig::default()
         .serve(StreamableHttpClientTransport::from_uri(format!(
             "{base}/mcp"
@@ -97,7 +97,12 @@ async fn wave3_http_and_mcp_e2e_collapse_reclassify_reconcile_and_removed_retcon
         .await
         .expect("rmcp connect");
     let tools = mcp.list_tools(None).await.expect("list_tools").tools;
-    assert_eq!(tools.len(), 21);
+    let expected_tools = if cfg!(feature = "legacy-causal") {
+        21
+    } else {
+        15
+    };
+    assert_eq!(tools.len(), expected_tools);
     assert_eq!(
         tools.iter().filter(|t| t.name.starts_with("lo_")).count(),
         14
