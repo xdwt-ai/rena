@@ -40,4 +40,4 @@ Bug fixes, documentation improvements, internal refactors, and additive optimiza
 
 ## Ecosystem
 
-`rena` is maintained by [Xingdongweitu (星动维图)](https://www.xingdongweitu.com) and powers flagship production deployments including [TianQuan (天权)](https://tianquan.xingdongweitu.com) alongside ecosystem products such as [SoundStone (响石)](https://soundstone.xingdongweitu.com). See [Who Uses Rena](../SHOWCASE.md) for community and production listings.
+`rena` is maintained by [Xingdongweitu (星动位图)](https://www.xingdongweitu.com) and powers flagship production deployments including [TianQuan (天权)](https://tianquan.xingdongweitu.com) alongside ecosystem products such as [SoundStone (响石)](https://soundstone.xingdongweitu.com). See [Who Uses Rena](../SHOWCASE.md) for community and production listings.

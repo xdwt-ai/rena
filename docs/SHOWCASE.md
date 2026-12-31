@@ -1,6 +1,6 @@
 # Who Uses Rena — Production Showcase
 
-`rena` (`xdwt-ai/rena`) is an Apache-2.0, Rust-native W3C RDF 1.2 / SPARQL 1.2 / SHACL 1.2 graph database and Living Ontology engine built and maintained by **[Xingdongweitu (星动维图)](https://www.xingdongweitu.com)**.
+`rena` (`xdwt-ai/rena`) is an Apache-2.0, Rust-native W3C RDF 1.2 / SPARQL 1.2 / SHACL 1.2 graph database and Living Ontology engine built and maintained by **[Xingdongweitu (星动位图)](https://www.xingdongweitu.com)**.
 
 This page highlights production applications, ecosystem products, and community projects powered by `rena`.
 
@@ -11,11 +11,11 @@ This page highlights production applications, ecosystem products, and community 
 ### TianQuan (天权) — Flagship Production Product
 
 - **Website**: <https://tianquan.xingdongweitu.com>
-- **Organization**: [Xingdongweitu (星动维图)](https://www.xingdongweitu.com)
+- **Organization**: [Xingdongweitu (星动位图)](https://www.xingdongweitu.com)
 - **Category**: AI Narrative & Living-World Creation Platform
 - **How it uses `rena`**: TianQuan (天权) builds its structured world memory, epistemic consistency checks, and causal state evolution directly on top of `rena`'s W3C RDF 1.2 / SPARQL 1.2 / SHACL 1.2 engine and Living Ontology kernel. Single-node deployments run on the same open-source foundation published at [`quay.io/xingdongweitu/rena`](https://quay.io/repository/xingdongweitu/rena).
 
-> **TianQuan（天权）简介**：由星动维图打造的旗舰生产产品，基于 `rena` 的 Living Ontology 活态本体与 W3C 图谱底座构建，面向 AI 叙事与活态世界创作场景提供一致的图谱记忆、规则校验与演化能力。
+> **TianQuan（天权）简介**：由星动位图打造的旗舰生产产品，基于 `rena` 的 Living Ontology 活态本体与 W3C 图谱底座构建，面向 AI 叙事与活态世界创作场景提供一致的图谱记忆、规则校验与演化能力。
 
 ---
 
@@ -24,7 +24,7 @@ This page highlights production applications, ecosystem products, and community 
 ### SoundStone (响石)
 
 - **Website**: <https://soundstone.xingdongweitu.com>
-- **Organization**: [Xingdongweitu (星动维图)](https://www.xingdongweitu.com)
+- **Organization**: [Xingdongweitu (星动位图)](https://www.xingdongweitu.com)
 - **Note**: Companion product within the Xingdongweitu creative AI ecosystem.
 
 ---

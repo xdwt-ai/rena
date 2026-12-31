@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.12.0] - 2026-12-29
 
+> **Stability Notice (Stable vs. Experimental)**
+> - **Production-Ready (Stable)**: W3C Recommendation standards (`RDF 1.1`, `SPARQL 1.1` Query/Update/Protocol/GSP/Service Description/Federated `SERVICE`, `SHACL 1.0/1.1`, `OWL 2 EL/QL/RL`, `JSON-LD 1.1`, `RDF-Canon 1.0`), `fmt v8` tiered storage, CBO + SIMD morsel + WCOJ execution, MVCC + WAL group commit, online backup & PITR, Argon2id Basic Auth / ACL / TLS / rate limiting, HNSW vector kNN, unified `/v1/*` + OpenAPI 3.1 + `/mcp` gateway, optional Fuseki compatibility (`--compat-fuseki=false`), Web UI `/ui`, and `rena-wasm`.
+> - **Experimental (Use with Caution — Subject to Breaking Changes)**:
+>   - **W3C 1.2 Draft Family** (`RDF 1.2` CRD/WD, `SPARQL 1.2` WD, `SHACL 1.2` WD, `SPARQL 1.2 RL` WD — aligned to W3C `2026-11-28` drafts; not yet finalized W3C Recommendations and syntax/semantics may change incompatibly).
+>   - **Living Ontology L1/L2** (`lo/v1`, hybrid ODE/discrete evolution, `rmeta.ttl` v2, mandatory marking RLS, sparse ledger & schema epochs — APIs and schemas are actively evolving).
+> - **Release Artifacts**: Cross-platform single-node binaries (`linux x86_64/aarch64`, `macos arm64/x86_64`, `windows x86_64`), the `rena-wasm` (`wasm32-unknown-unknown`) Node.js/Web SDK bundle, and `SHA256SUMS.txt` are published via GitHub Releases; official container images are published exclusively to `quay.io/xingdongweitu/rena`.
+
 ### Added
 - **Living Ontology L2 evolution kernel**: Unified `lo/v1` and world-engine execution paths via `rena-lo-evolve`, adding `/solvers` and `/evolve` with super-dense discrete/continuous hybrid clocks, RK4/RK45 integration, and CAS idempotency.
 - **Mandatory Marking row-level security**: Non-transitive marking enforcement across HTTP, MCP, and Fuseki-compatible endpoints (`/admin/markings`, `--auth-markings`, `X-Rena-Principal-Markings`) with default-deny and oracle-free `404` responses.

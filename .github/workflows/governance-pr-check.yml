@@ -1,0 +1,80 @@
+name: Governance PR Check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  governance:
+    name: Branch, Title, DCO & Secret Guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate branch name and PR title
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          BRANCH_RE='^(feat|fix|chore|docs|refactor|hotfix|exp)/[a-z0-9]+(?:-[a-z0-9]+)*-[1-9][0-9]*$'
+          if [[ ! "$HEAD_REF" =~ $BRANCH_RE ]]; then
+            echo "ERROR: branch '$HEAD_REF' does not match $BRANCH_RE"
+            exit 1
+          fi
+          TITLE_RE='^(feat|fix|chore|docs|refactor|hotfix|exp|rfc)(\([a-z0-9._-]+\))?: .+ \(#[1-9][0-9]*\)$'
+          if [[ ! "$PR_TITLE" =~ $TITLE_RE ]]; then
+            echo "ERROR: PR title '$PR_TITLE' must match '<type>(<scope>): <summary> (#<issue>)'"
+            exit 1
+          fi
+
+      - name: Validate DCO Signed-off-by trailer
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          for sha in $(git rev-list "${BASE_SHA}..${HEAD_SHA}"); do
+            if ! git log -1 --format=%B "$sha" | grep -qE '^Signed-off-by: .+ <.+@.+>$'; then
+              echo "ERROR: commit $sha is missing a valid 'Signed-off-by: Name <email>' trailer (use git commit -s)"
+              exit 1
+            fi
+          done
+
+      - name: Basic secret pattern scan on PR diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, sys
+          base = os.environ["BASE_SHA"]
+          head = os.environ["HEAD_SHA"]
+          diff = subprocess.check_output(
+              ["git", "diff", "--unified=0", f"{base}..{head}"],
+              text=True,
+              encoding="utf-8",
+              errors="replace",
+          )
+          patterns = [
+              ("gh_classic", "gh" + "p_[A-Za-z0-9]{36}"),
+              ("gh_fine", "github_" + "pat_[A-Za-z0-9_]{40,}"),
+              ("aws_key", "AK" + "IA[0-9A-Z]{16}"),
+              ("pem_priv", ("-" * 5) + "BEGIN " + "(?:RSA |EC |OPENSSH )?" + "PRIVATE " + "KEY" + ("-" * 5)),
+          ]
+          compiled = [(name, re.compile(pat)) for name, pat in patterns]
+          for line in diff.splitlines():
+              if not line.startswith("+") or line.startswith("+++"):
+                  continue
+              for name, rx in compiled:
+                  if rx.search(line):
+                      print(f"ERROR: potential secret ({name}) detected in added lines", file=sys.stderr)
+                      sys.exit(1)
+          print("Basic secret pattern scan passed.")
+          PY

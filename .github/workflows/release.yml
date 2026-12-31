@@ -1,0 +1,207 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build/publish (e.g. v0.12.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-binary:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    fail-fast: false
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+            bin: rena
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: tar.gz
+            bin: rena
+          - os: macos-14
+            target: aarch64-apple-darwin
+            archive: tar.gz
+            bin: rena
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            archive: tar.gz
+            bin: rena
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            bin: rena.exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          if [[ -z "$TAG" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends make
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build release binary
+        shell: bash
+        run: cargo build --locked --release -p rena --target "${{ matrix.target }}"
+
+      - name: Smoke check binary version
+        shell: bash
+        run: '"./target/${{ matrix.target }}/release/${{ matrix.bin }}" --version'
+
+      - name: Strip binary (Linux)
+        if: runner.os == 'Linux'
+        run: strip "target/${{ matrix.target }}/release/${{ matrix.bin }}"
+
+      - name: Package archive (Unix)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          PKG="rena-${{ steps.meta.outputs.tag }}-${{ matrix.target }}"
+          mkdir -p "dist/$PKG"
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/$PKG/"
+          cp LICENSE README.md README.zh-CN.md CHANGELOG.md "dist/$PKG/"
+          tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
+
+      - name: Package archive (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $pkg = "rena-${{ steps.meta.outputs.tag }}-${{ matrix.target }}"
+          New-Item -ItemType Directory -Force -Path "dist\$pkg" | Out-Null
+          Copy-Item "target\${{ matrix.target }}\release\${{ matrix.bin }}" "dist\$pkg\"
+          Copy-Item LICENSE, README.md, README.zh-CN.md, CHANGELOG.md "dist\$pkg\"
+          Compress-Archive -Path "dist\$pkg" -DestinationPath "dist\$pkg.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rena-${{ matrix.target }}
+          path: dist/rena-*.${{ matrix.archive }}
+          if-no-files-found: error
+
+  build-wasm:
+    name: Build Wasm (wasm32-unknown-unknown)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          if [[ -z "$TAG" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-wasm32
+
+      - name: Install exact wasm-bindgen-cli matching Cargo.lock
+        run: |
+          WB_VER=$(python3 -c '
+          import tomllib
+          lock = tomllib.loads(open("Cargo.lock", encoding="utf-8").read())
+          for p in lock.get("package", []):
+              if p.get("name") == "wasm-bindgen":
+                  print(p["version"])
+                  break
+          ')
+          if [[ -z "$WB_VER" ]]; then
+            echo "ERROR: could not find wasm-bindgen version in Cargo.lock" >&2
+            exit 1
+          fi
+          echo "Installing wasm-bindgen-cli==$WB_VER"
+          cargo install wasm-bindgen-cli --version "$WB_VER" --locked
+
+      - name: Build rena-wasm (wasm-release)
+        run: cargo build --locked -p rena-wasm --target wasm32-unknown-unknown --profile wasm-release
+
+      - name: Generate Node.js and Web ESM bindings + smoke check
+        run: |
+          PKG="rena-wasm-${{ steps.meta.outputs.tag }}-wasm32-unknown-unknown"
+          mkdir -p "dist/$PKG/nodejs" "dist/$PKG/web"
+          wasm-bindgen --target nodejs target/wasm32-unknown-unknown/wasm-release/rena_wasm.wasm --out-dir "dist/$PKG/nodejs"
+          wasm-bindgen --target web target/wasm32-unknown-unknown/wasm-release/rena_wasm.wasm --out-dir "dist/$PKG/web"
+          if [[ -f crates/rena-wasm/npm/package.json ]]; then
+            cp crates/rena-wasm/npm/package.json "dist/$PKG/"
+          fi
+          cp LICENSE README.md README.zh-CN.md CHANGELOG.md "dist/$PKG/"
+          node -e "const r = require('./dist/${PKG}/nodejs/rena_wasm.js'); console.log('rena-wasm version:', r.version());"
+          tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rena-wasm32
+          path: dist/rena-wasm-*.tar.gz
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release Assets
+    needs: [build-binary, build-wasm]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-assets
+        run: |
+          ls -lh
+          sha256sum rena-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/rena-*
+            release-assets/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          generate_release_notes: false

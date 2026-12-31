@@ -37,6 +37,7 @@ IMG_RE = re.compile(r"<img[^>]+src=\"([^\"]+)\"")
 
 TARGETS = [
     "README.md",
+    "README.zh-CN.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "docs/SHOWCASE.md",
