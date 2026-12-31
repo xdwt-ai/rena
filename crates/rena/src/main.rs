@@ -23,6 +23,7 @@ mod ui_options;
 /// Issue #149（`RENA-DATASET-08`）：原生服务端二进制默认全局内存分配器。
 /// - Unix（Linux 生产容器 / macOS）：`tikv-jemallocator` + 后台低延迟页归还配置；
 /// - Windows（GNU / MSVC 双工具链）：`mimalloc`；
+///
 /// 使用 `--no-default-features` 编译可无改动回退系统分配器做同版本 A/B 对照。
 #[cfg(all(feature = "perf-alloc", unix))]
 #[global_allocator]
