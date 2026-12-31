@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New brand identity (Concept C)**: Added transparent vector SVG (`docs/user-guide/assets/logo.svg`) and crisp 512×512 RGBA PNG (`docs/user-guide/assets/logo.png`, synced to `/ui` `rena-logo.png`) — a Xingke-sibling faceted geometric `R` with warm amber `#E7AD50` nucleus.
 - **Bilingual architecture infographics & positioning**: Bundled Chinese and English `AI-Native Ontology Database` architecture infographics (`rena-product-infographic.png`, `rena-product-infographic-en.png`) and added an explicit **Living Ontology vs. Palantir-style Operational Ontology** mapping section across both READMEs (preserving W3C 1.1 Stable vs. W3C 1.2 / `lo/v1` Experimental boundaries).
 - **Full macOS prebuilt releases**: Restored native `aarch64-apple-darwin` (Apple Silicon) and `x86_64-apple-darwin` (Intel) release artifacts alongside Linux, Windows, and `rena-wasm`.
+- **Strict Fork-First PR governance**: Updated `CONTRIBUTING.md` and `.github/workflows/governance-pr-check.yml` so both external contributors and maintainers submit via personal forks (relaxing strict branch-name regex for external forks while keeping Conventional PR titles, DCO `Signed-off-by`, and Secret Guard mandatory).
+
+### Security
+- **`CVE-2026-114134` / `GHSA-cg8m-r9f2-5wm2`**: Removed obsolete pre-`WP-P3-3` PySD requirement snapshots (`tools/rena-sd/requirements.txt` and `requirements-verified-py313.txt`, which pinned `black==26.5.1`) from the zero-dependency pure-stdlib `rena-sd` bridge.
 
 ### Fixed
 - **macOS compilation (`rena-storage`)**: Gated Linux/Android/FreeBSD-only `libc::posix_fadvise` / `POSIX_FADV_DONTNEED` calls in `cold/page_hint.rs` so macOS targets compile cleanly (keeping POSIX `madvise` intact).

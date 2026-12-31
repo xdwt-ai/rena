@@ -20,13 +20,19 @@ jobs:
       - name: Validate branch name and PR title
         env:
           HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
           BRANCH_RE='^(feat|fix|chore|docs|refactor|hotfix|exp)/[a-z0-9]+(-[a-z0-9]+)*-[1-9][0-9]*$'
-          if [[ ! "$HEAD_REF" =~ $BRANCH_RE ]]; then
-            echo "ERROR: branch '$HEAD_REF' does not match $BRANCH_RE"
-            exit 1
+          if [[ "$HEAD_REPO" == "$BASE_REPO" ]]; then
+            if [[ ! "$HEAD_REF" =~ $BRANCH_RE ]]; then
+              echo "ERROR: branch '$HEAD_REF' does not match $BRANCH_RE"
+              exit 1
+            fi
+          elif [[ ! "$HEAD_REF" =~ $BRANCH_RE ]]; then
+            echo "INFO: fork PR branch '$HEAD_REF' does not match recommended pattern $BRANCH_RE (not blocking external forks)"
           fi
           TITLE_RE='^(feat|fix|chore|docs|refactor|hotfix|exp|rfc)(\([a-z0-9._-]+\))?: .+ \(#[1-9][0-9]*\)$'
           if [[ ! "$PR_TITLE" =~ $TITLE_RE ]]; then

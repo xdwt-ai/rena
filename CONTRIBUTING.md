@@ -21,11 +21,27 @@ To keep contributor expectations transparent:
 
 For non-trivial changes affecting public HTTP/MCP APIs, SPARQL/SHACL/RDF semantics, on-disk formats, CLI flags, or the `rena-plugin/1` contract, please start with a community proposal under [docs/rfcs/](docs/rfcs/README.md) before opening a large implementation PR.
 
-## Development Workflow
+## Development Workflow (Strict Fork-First)
 
-1. **Fork & branch**: Use a descriptive branch name linked to an issue (e.g., `feat/<topic>-<issue>`, `fix/<topic>-<issue>`, `docs/<topic>-<issue>`).
+Both external community contributors **and** organization maintainers submit pull requests from personal forks so `xdwt-ai/rena` keeps only `main` and `release/*` branches.
+
+1. **Fork & clone**:
+   - Fork `https://github.com/xdwt-ai/rena` (or the GitCode mirror) into your personal account.
+   - Clone your fork, add `upstream`, and branch off `upstream/main`:
+
+```bash
+git clone https://github.com/<your-user>/rena.git
+cd rena
+git remote add upstream https://github.com/xdwt-ai/rena.git
+git fetch upstream main
+git checkout -b fix/<topic>-<issue> upstream/main
+```
+
+   - Branch naming `<type>/<topic>-<issue>` (`feat`/`fix`/`chore`/`docs`/`refactor`/`hotfix`/`exp`) is mandatory for same-repo branches and strongly recommended (non-blocking) for external fork PRs.
+   - Conventional PR title `<type>(<scope>): <summary> (#<issue>)`, DCO `Signed-off-by`, and secret scanning are mandatory for **every** PR.
 2. **Keep PRs focused**: One logical change per pull request; include unit/integration tests for bug fixes and new behavior.
-3. **Verify locally before submitting**:
+3. **Push to your fork & open PR**: Push your branch to `origin` (your fork) and open a cross-repository pull request against `xdwt-ai/rena:main` referencing `Closes #<issue>`.
+4. **Verify locally before submitting**:
 
 ```bash
 cargo fmt --all -- --check
@@ -34,13 +50,13 @@ cargo test --workspace --exclude rena-wasm --no-fail-fast
 python3 scripts/doc-smoke/links.py
 ```
 
-4. **Sign off commits (DCO)**: Every commit must include a Developer Certificate of Origin sign-off (`git commit -s`):
+5. **Sign off commits (DCO)**: Every commit must include a Developer Certificate of Origin sign-off (`git commit -s`):
 
 ```text
 Signed-off-by: Your Name <you@example.com>
 ```
 
-5. **License**: By contributing, you agree that your contributions will be licensed under the **Apache License, Version 2.0**.
+6. **License**: By contributing, you agree that your contributions will be licensed under the **Apache License, Version 2.0**.
 
 ## Reporting Issues & Security Vulnerabilities
 
