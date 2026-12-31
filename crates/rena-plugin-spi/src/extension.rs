@@ -45,6 +45,14 @@ impl TryFrom<&str> for HttpVerb {
     type Error = PluginError;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
+        value.parse()
+    }
+}
+
+impl core::str::FromStr for HttpVerb {
+    type Err = PluginError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.to_ascii_uppercase().as_str() {
             "GET" => Ok(Self::Get),
             "POST" => Ok(Self::Post),

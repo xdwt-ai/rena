@@ -23,7 +23,7 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
-          BRANCH_RE='^(feat|fix|chore|docs|refactor|hotfix|exp)/[a-z0-9]+(?:-[a-z0-9]+)*-[1-9][0-9]*$'
+          BRANCH_RE='^(feat|fix|chore|docs|refactor|hotfix|exp)/[a-z0-9]+(-[a-z0-9]+)*-[1-9][0-9]*$'
           if [[ ! "$HEAD_REF" =~ $BRANCH_RE ]]; then
             echo "ERROR: branch '$HEAD_REF' does not match $BRANCH_RE"
             exit 1

@@ -26,6 +26,7 @@ pub mod node;
 pub mod page;
 /// 批 BU（ADR-BU2/BU7）：集群阶段 1——raft log 存储适配层（feature "raft"，
 /// 单机/wasm32 构建零触及）
+#[rustfmt::skip]
 #[cfg(feature = "raft")]
 pub mod raft;
 pub mod registry;
@@ -119,6 +120,7 @@ pub use stream::{
 };
 
 /// Explicit opt-in v6 candidate; default legacy Dataset/Runtime unchanged.
+#[rustfmt::skip]
 #[cfg(feature = "generation-gc-foundation")]
 #[path = "generation_gc_candidate/mod.rs"]
 pub mod generation_gc_candidate;

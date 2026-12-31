@@ -16,6 +16,7 @@
 pub mod acl;
 pub mod auth;
 /// 批 BU（ADR-BU6/BU7）：遗留 raft 0.7.0 集群装配（opt-in `legacy-raft`，默认关闭）
+#[rustfmt::skip]
 #[cfg(feature = "legacy-raft")]
 pub mod cluster;
 pub mod rate_limit;
