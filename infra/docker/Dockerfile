@@ -1,6 +1,6 @@
 # Dockerfile — rena（多阶段构建，生产镜像）
 #
-# 构建：docker build -t quay.io/xingdongweitu/rena:0.12.0 -f infra/docker/Dockerfile .
+# 构建：docker build -t quay.io/xingdongweitu/rena:0.12.1 -f infra/docker/Dockerfile .
 #   （仓库根为 context；开源官方发布镜像为 quay.io/xingdongweitu/rena；本地构建可按需自定义 tag）
 #
 # 形态决策（批 BH ADR-BH1）：
@@ -48,8 +48,9 @@ RUN strip /rena-full
 
 # --- runtime stage ---
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+ARG RENA_VERSION=0.12.1
 ARG RENA_GIT_COMMIT=unknown
-LABEL org.opencontainers.image.version="0.12.0" \
+LABEL org.opencontainers.image.version="${RENA_VERSION}" \
       org.opencontainers.image.revision="${RENA_GIT_COMMIT}"
 ARG RENA_APT_MIRROR=
 # Bootstrap trusted public CA roots from the pinned builder and point Debian 13's

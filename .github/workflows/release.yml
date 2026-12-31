@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build/publish (e.g. v0.12.0)"
+        description: "Release tag to build/publish (e.g. v0.12.1)"
         required: false
         type: string
 
@@ -29,22 +29,27 @@ jobs:
             target: x86_64-unknown-linux-gnu
             archive: tar.gz
             bin: rena
+            cross: false
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             archive: tar.gz
             bin: rena
-          - os: macos-15
+            cross: false
+          - os: macos-15-intel
             target: aarch64-apple-darwin
             archive: tar.gz
             bin: rena
+            cross: true
           - os: macos-15-intel
             target: x86_64-apple-darwin
             archive: tar.gz
             bin: rena
+            cross: false
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             archive: zip
             bin: rena.exe
+            cross: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,12 +81,25 @@ jobs:
 
       - name: Build release binary
         shell: bash
-        run: cargo build --locked --release -p rena --target "${{ matrix.target }}"
+        run: |
+          if [[ "${{ matrix.target }}" == "aarch64-apple-darwin" ]]; then
+            # Apple Silicon uses 16 KiB pages (2^14); set explicitly when cross-compiling from x86_64 macOS.
+            export MACOSX_DEPLOYMENT_TARGET=11.0
+            export JEMALLOC_SYS_WITH_LG_PAGE=14
+          fi
+          cargo build --locked --release -p rena --target "${{ matrix.target }}"
 
       - name: Smoke check binary version
         shell: bash
         run: |
-          "./target/${{ matrix.target }}/release/${{ matrix.bin }}" --version
+          BIN="./target/${{ matrix.target }}/release/${{ matrix.bin }}"
+          if [[ "${{ matrix.cross }}" == "true" ]]; then
+            INFO="$(file "$BIN")"
+            echo "$INFO"
+            echo "$INFO" | grep -q "Mach-O 64-bit executable arm64"
+          else
+            "$BIN" --version
+          fi
 
       - name: Strip binary (Linux)
         if: runner.os == 'Linux'
@@ -211,3 +229,161 @@ jobs:
             release-assets/SHA256SUMS.txt
           fail_on_unmatched_files: true
           generate_release_notes: false
+
+  build-docker:
+    name: Build Docker (${{ matrix.arch }})
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '')
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux/amd64
+            arch: amd64
+          - os: ubuntu-24.04-arm
+            platform: linux/arm64
+            arch: arm64
+    steps:
+      - name: Check Quay.io credentials
+        id: creds
+        env:
+          QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
+          QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
+        run: |
+          if [[ -n "$QUAY_USERNAME" && -n "$QUAY_PASSWORD" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::QUAY_USERNAME/QUAY_PASSWORD not configured; skipping Quay.io Docker publish."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.creds.outputs.enabled == 'true'
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Determine release version
+        id: meta
+        if: steps.creds.outputs.enabled == 'true'
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          if [[ -z "$TAG" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          SHA="$(git rev-parse HEAD)"
+          MAJOR_MINOR="$(echo "$VERSION" | cut -d. -f1,2)"
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            IS_STABLE=true
+          else
+            IS_STABLE=false
+          fi
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "sha=$SHA"
+            echo "major_minor=$MAJOR_MINOR"
+            echo "is_stable=$IS_STABLE"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+        if: steps.creds.outputs.enabled == 'true'
+
+      - uses: docker/login-action@v3
+        if: steps.creds.outputs.enabled == 'true'
+        with:
+          registry: quay.io
+          username: ${{ secrets.QUAY_USERNAME }}
+          password: ${{ secrets.QUAY_PASSWORD }}
+
+      - uses: docker/build-push-action@v6
+        if: steps.creds.outputs.enabled == 'true'
+        with:
+          context: .
+          file: infra/docker/Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: true
+          provenance: false
+          sbom: false
+          tags: quay.io/xingdongweitu/rena:${{ steps.meta.outputs.version }}-${{ matrix.arch }}
+          build-args: |
+            RENA_VERSION=${{ steps.meta.outputs.version }}
+            RENA_GIT_COMMIT=${{ steps.meta.outputs.sha }}
+            RENA_CARGO_FEATURES=kafka
+            RENA_CARGO_JOBS=4
+          labels: |
+            org.opencontainers.image.title=rena
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.revision=${{ steps.meta.outputs.sha }}
+            org.opencontainers.image.source=https://github.com/xdwt-ai/rena
+            org.opencontainers.image.licenses=Apache-2.0
+          cache-from: type=gha,scope=docker-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=docker-${{ matrix.arch }}
+
+      - name: Smoke check pushed container image
+        if: steps.creds.outputs.enabled == 'true'
+        run: |
+          docker run --rm "quay.io/xingdongweitu/rena:${{ steps.meta.outputs.version }}-${{ matrix.arch }}" --version
+
+  publish-docker-manifest:
+    name: Publish Multi-Arch Quay.io Manifest
+    needs: [build-docker]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '')
+    steps:
+      - name: Check Quay.io credentials
+        id: creds
+        env:
+          QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
+          QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
+        run: |
+          if [[ -n "$QUAY_USERNAME" && -n "$QUAY_PASSWORD" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::QUAY_USERNAME/QUAY_PASSWORD not configured; skipping Quay.io multi-arch manifest."
+          fi
+
+      - name: Determine release version
+        id: meta
+        if: steps.creds.outputs.enabled == 'true'
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          if [[ -z "$TAG" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          MAJOR_MINOR="$(echo "$VERSION" | cut -d. -f1,2)"
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            IS_STABLE=true
+          else
+            IS_STABLE=false
+          fi
+          {
+            echo "version=$VERSION"
+            echo "major_minor=$MAJOR_MINOR"
+            echo "is_stable=$IS_STABLE"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        if: steps.creds.outputs.enabled == 'true'
+        with:
+          registry: quay.io
+          username: ${{ secrets.QUAY_USERNAME }}
+          password: ${{ secrets.QUAY_PASSWORD }}
+
+      - name: Create and inspect multi-arch manifest
+        if: steps.creds.outputs.enabled == 'true'
+        run: |
+          REPO="quay.io/xingdongweitu/rena"
+          VERSION="${{ steps.meta.outputs.version }}"
+          MAJOR_MINOR="${{ steps.meta.outputs.major_minor }}"
+          TAG_ARGS=(-t "${REPO}:${VERSION}")
+          if [[ "${{ steps.meta.outputs.is_stable }}" == "true" ]]; then
+            TAG_ARGS+=(-t "${REPO}:${MAJOR_MINOR}" -t "${REPO}:latest")
+          fi
+          docker buildx imagetools create "${TAG_ARGS[@]}" \
+            "${REPO}:${VERSION}-amd64" \
+            "${REPO}:${VERSION}-arm64"
+          docker buildx imagetools inspect "${REPO}:${VERSION}"
