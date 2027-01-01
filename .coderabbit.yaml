@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Primary structural & line-by-line AI reviewer for xdwt-ai/rena (Apache-2.0 single-node core).
+# Paired with Gemini Code Assist (.gemini/config.yaml) set to HIGH/CRITICAL second-opinion only.
+language: "en-US"
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  collapse_walkthrough: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    draft: false
+    base_branches:
+      - "main"
+      - "release/.*"
+  path_filters:
+    - "!tests/conformance/**"
+    - "!Cargo.lock"
+    - "!docs/user-guide/assets/**"
+  path_instructions:
+    - path: "crates/**"
+      instructions: |
+        Enforce Rena core standards:
+        1. Concurrency & panic safety: flag lock-order inversions, holding std/parking_lot/tokio guards across .await, missing catch_unwind on worker/inline panic boundaries (e.g., MorselPool), atomic ordering bugs, and unsafe cancellation behavior.
+        2. Open-Core Apache-2.0 boundary: flag any multi-node consensus, distributed Raft replication, sharded cluster coordination, or commercial license-enforcement code — this repository is strictly the single-node open-source core.
+        3. Cross-platform portability: verify Linux/macOS/Windows #[cfg(...)] gates (e.g., posix_fadvise is not on macOS; jemalloc background_threads is Linux-only; Apple Silicon uses 16 KiB pages).
+        4. Performance & tests: flag avoidable allocations/clones in hot query/storage paths and missing regression tests for bug fixes. Ignore style/formatting already covered by rustfmt and clippy.
+    - path: "crates/rena-storage/**"
+      instructions: |
+        Pay special attention to crash recovery, WAL/MVCC atomicity, mmap/page-hint portability across Linux/macOS/Windows, endianness/wire-format backward compatibility (fmt v8), and zero data-loss invariants.
+    - path: ".github/workflows/**"
+      instructions: |
+        Check GitHub Actions security & schema hygiene: never place secrets.* inside job-level if: expressions; never checkout or execute untrusted fork code in pull_request_target; use minimal GITHUB_TOKEN permissions; verify cross-compilation env flags and pinned tool versions.
+    - path: "infra/docker/**"
+      instructions: |
+        Verify multi-arch compatibility (linux/amd64 and linux/arm64), dynamic OCI version/revision labels, minimal runtime attack surface, and non-secret build args.
+    - path: "{README.md,README.zh-CN.md,CHANGELOG.md,docs/**}"
+      instructions: |
+        Verify honest stability labeling: W3C 1.1 REC, fmt v8 storage, gateway/MCP, Fuseki compat, and rena-wasm are Stable; W3C 1.2 Drafts and Living Ontology (lo/v1) must stay clearly marked Experimental (subject to breaking changes). Keep company brand name spelled accurately as Xingdongweitu / 星动位图. Check for leaked local paths, tokens, or internal-only docs.
+chat:
+  auto_reply: true

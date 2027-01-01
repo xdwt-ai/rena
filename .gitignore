@@ -35,7 +35,9 @@ coverage/
 /.rena-validation/
 
 # Rena 仓内隔离 git worktree（强制规则：所有独立工作树必须建在本仓库 .gemini/ 目录内）
-/.gemini/
+/.gemini/*
+!/.gemini/config.yaml
+!/.gemini/styleguide.md
 
 # harness:ignore:start
 # harness local execution materials
