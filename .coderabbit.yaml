@@ -1,6 +1,5 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # Primary structural & line-by-line AI reviewer for xdwt-ai/rena (Apache-2.0 single-node core).
-# Paired with Gemini Code Assist (.gemini/config.yaml) set to HIGH/CRITICAL second-opinion only.
 language: "en-US"
 reviews:
   profile: "assertive"
@@ -11,7 +10,7 @@ reviews:
   review_status: true
   auto_review:
     enabled: true
-    draft: false
+    drafts: false
     base_branches:
       - "main"
       - "release/.*"
