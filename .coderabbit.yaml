@@ -10,7 +10,7 @@ reviews:
   review_status: true
   auto_review:
     enabled: true
-    draft: false
+    drafts: false
     base_branches:
       - "main"
       - "release/.*"
