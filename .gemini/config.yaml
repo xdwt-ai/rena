@@ -1,6 +1,6 @@
 # Gemini Code Assist for GitHub configuration for xdwt-ai/rena.
 # Complementary second-opinion reviewer paired with CodeRabbit (.coderabbit.yaml):
-# summary/help banners are disabled here to avoid duplicate PR noise; focus strictly on HIGH/CRITICAL findings.
+# posts concise PR summaries and MEDIUM+ findings on non-workflow PRs; skips drafts and noisy auto-help banners.
 have_fun: false
 ignore_patterns:
   - "tests/conformance/**"
@@ -8,10 +8,10 @@ ignore_patterns:
   - "docs/user-guide/assets/**"
 code_review:
   disable: false
-  comment_severity_threshold: HIGH
+  comment_severity_threshold: MEDIUM
   max_review_comments: 10
-  include_drafts: false
   pull_request_opened:
     code_review: true
-    summary: false
+    summary: true
     help: false
+    include_drafts: false

@@ -24,7 +24,7 @@
 
 ---
 
-**rena**（`xdwt-ai/rena`）是一款由 **[星动位图（Xingdongweitu）](https://www.xingdongweitu.com)** 开源并维护的 Rust 原生知识图谱数据库与活态本体底座。单个无 JVM 二进制 **`rena`** 集成 W3C RDF/SPARQL/SHACL/OWL 推理引擎、面向亿级数据优化的 `fmt v8` 冷热分层存储、向量化 SIMD 执行与 CBO 优化器、统一 HTTP GVR + OpenAPI 3.1 + Streamable HTTP MCP 网关、可插拔 Apache Jena / Fuseki 协议兼容层以及内嵌式 WebAssembly SDK（`rena-wasm`）。
+**rena**（`xdwt-ai/rena`）是一款由 **[星动位图（Xingdongweitu）](https://www.xingdongweitu.com)** 开源并维护的 Rust 原生知识图谱数据库与活态本体底座。单一自包含二进制 **`rena`** 集成 W3C RDF/SPARQL/SHACL/OWL 推理引擎、面向亿级数据优化的 `fmt v8` 冷热分层存储、向量化 SIMD 执行与 CBO 优化器、统一 HTTP GVR + OpenAPI 3.1 + Streamable HTTP MCP 网关、可插拔 Apache Jena / Fuseki 协议兼容层以及内嵌式 WebAssembly SDK（`rena-wasm`）。
 
 本仓库采用 **Apache-2.0** 协议开源，**单机版不限 CPU 核数、不限内存、不限图谱规模**。
 
@@ -68,7 +68,7 @@
 
 ## 核心特性
 
-- **单一零 JVM 二进制 `rena`**：集成 `serve` / `load` / `bulk-load` / `migrate` / `restore` / `init` / `help` 七个子命令（含离线有界内存 `bulk-load`、`v4/v5/v6/v7 → v8` 只读迁移），无外部运行时与 GC 停顿。
+- **单一自包含二进制 `rena`**：集成 `serve` / `load` / `bulk-load` / `migrate` / `restore` / `init` / `help` 七个子命令（含离线有界内存 `bulk-load`、`v4/v5/v6/v7 → v8` 只读迁移），无外部运行时依赖。
 - **自研统一 API 与 MCP 网关（`rena-apiserver`）**：遵循 `rena-api/1` 提供 `/v1/health`、`/v1/plugins`、动态 OpenAPI 3.1.0（`/v1/openapi.json`）、`/v1/datasets` 生命周期控制面（CRUD + `compact` + `backup`）、快捷路径 `/v1/datasets/{dataset}/{group}/*` 及进程级 Streamable HTTP **`/mcp`**（`rmcp 3.12.0`，支持三档主体权限夹紧）。
 - **轻量插件标准（`rena-plugin/1`）与可插拔兼容层**：统一注册 `Capability` / `Extension` / `Compat` 插件。Apache Jena / Fuseki 协议兼容层默认挂载为 `rena.compat.fuseki`，可通过 `--compat-fuseki=false` 一键卸载，或使用 `--disable-plugin <ID>` 停用指定插件。
 - **亿级 `fmt v8` 分层存储与向量化引擎**：64-bit 保序内联 `TermId` 编码、延迟解码、2-bit 优先级 CLOCK 冷块缓存、MCV/直方图 CBO、1024 行 SIMD Morsel 与 WCOJ 多表连接、WAL 组提交、崩溃恢复与 `--memory-budget-mb` 统一预算（Linux/Unix 默认 `tikv-jemallocator`，Windows 默认 `mimalloc`）。
@@ -129,7 +129,7 @@
 | 向量 kNN（HNSW 近似 + 精确） | ✔ | ✘ | ✘ | ✘ | ✔ | ✘ |
 | 多租户 Auth（Argon2id）/ ACL / TLS / 限流 | ✔ | ✘ | ◐ | ◐ | ◐ 企业版 | ✘ |
 | 嵌入式形态（进程内免服务） | ✔ Wasm ~2MB | ✘ | ✘ | ✔ JVM | ✘ | ✔ |
-| 单二进制部署（无 JVM / GC） | ✔ | ✔ | ✘ | ✘ | ✘ | ✔ |
+| 单二进制部署 | ✔ | ✔ | ✘ | ✘ | ✘ | ✔ |
 | Web 管理控制台 | ✔ `/ui` | ◐ | ✔ | ◐ | ✔ | ✘ |
 | **多节点分布式高可用集群（Multi-Raft）** | **◐ 企业版** | ✘ | ◐ 商业版 | ✘ | ◐ 企业版 | ✘ |
 

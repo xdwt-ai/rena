@@ -64,7 +64,7 @@ Most graph databases store passive triples or property edges. **Living Ontology 
 
 ## Key Features
 
-- **Single zero-JVM binary (`rena`)**: Bundles `serve`, `load`, `bulk-load`, `migrate`, `restore`, `init`, and `help` into one executable with bounded-memory parallel `bulk-load`, read-only `v4/v5/v6/v7 → v8` migration, and no external runtime or GC pauses.
+- **Single self-contained binary (`rena`)**: Bundles `serve`, `load`, `bulk-load`, `migrate`, `restore`, `init`, and `help` into one executable with bounded-memory parallel `bulk-load`, read-only `v4/v5/v6/v7 → v8` migration, and no external runtime dependencies.
 - **Unified API & MCP gateway (`rena-apiserver`)**: Implements `rena-api/1` with `/v1/health`, `/v1/plugins`, dynamic OpenAPI 3.1.0 (`/v1/openapi.json`), `/v1/datasets` lifecycle CRUD + `compact` + `backup`, shortcut routes `/v1/datasets/{dataset}/{group}/*`, and a process-level Streamable HTTP **`/mcp`** server (`rmcp 3.12.0`) with three-tier principal credential clamping.
 - **Pluggable architecture (`rena-plugin/1`)**: Cleanly registers `Capability`, `Extension`, and `Compat` plugins. Apache Jena / Fuseki compatibility mounts by default as `rena.compat.fuseki` and can be removed at startup with `--compat-fuseki=false` or `--disable-plugin <ID>`.
 - **Storage engineered for 100M+ triples (`fmt v8`)**: 64-bit order-preserving inline `TermId` encoding, lazy decoding, cold/hot page tiering with 2-bit priority CLOCK block cache, MCV/histogram CBO sketches, 1024-row vectorized SIMD morsel execution, WAL group commit, crash recovery, and unified `--memory-budget-mb` budgeting (`tikv-jemallocator` on Linux/Unix, `mimalloc` on Windows).
@@ -125,7 +125,7 @@ Most graph databases store passive triples or property edges. **Living Ontology 
 | Vector kNN (HNSW approximate + exact) | ✔ | ✘ | ✘ | ✘ | ✔ | ✘ |
 | Auth (Argon2id) / per-dataset ACL / TLS / rate limit | ✔ | ✘ | ◐ | ◐ | ◐ Enterprise | ✘ |
 | Embedded in-process SDK | ✔ Wasm ~2 MB | ✘ | ✘ | ✔ JVM | ✘ | ✔ |
-| Single binary (no JVM / GC) | ✔ | ✔ | ✘ | ✘ | ✘ | ✔ |
+| Single-binary deployment | ✔ | ✔ | ✘ | ✘ | ✘ | ✔ |
 | Web management console | ✔ `/ui` | ◐ | ✔ | ◐ | ✔ | ✘ |
 | **Multi-node distributed HA clustering (Raft)** | **◐ Enterprise** | ✘ | ◐ Commercial | ✘ | ◐ Enterprise | ✘ |
 
